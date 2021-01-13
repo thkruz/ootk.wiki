@@ -12,73 +12,11 @@ In 2013 it was ported from [Python to JavaScript in satellite.js](https://github
 
 In December 2020 I set out to rewrite satellite.js to realign it with the most recent version of sgp4unit.cpp from "Fundamentals of Astrodynamics and Applications" by David Vallado. The goal was to try and bring it as close to the original source code before adding any modifications or improvements for JavaScript. Additionally with the [deprecation of the classic 5 digit satellite number format](https://space.stackexchange.com/questions/46448/tle-on-path-to-be-deprecated-what-is-9-digit), this was an excellent time to add support for the new Alpha-5 format.
 
-## Sample Usage
-    
-```js
-// Sample TLE
-var tleLine1 = '1 25544U 98067A   19156.50900463  .00003075  00000-0  59442-4 0  9992',
-    tleLine2 = '2 25544  51.6433  59.2583 0008217  16.4489 347.6017 15.51174618173442';    
-
-// Initialize a satellite record
-var satrec = satellite.twoline2satrec(tleLine1, tleLine2);
-
-//  Propagate satellite using time since epoch (in minutes).
-var positionAndVelocity = satellite.sgp4(satrec, timeSinceTleEpochMinutes);
-
-//  Or you can use a JavaScript Date
-var positionAndVelocity = satellite.propagate(satrec, new Date());
-
-// The position_velocity result is a key-value pair of ECI coordinates.
-// These are the base results from which all other coordinates are derived.
-var positionEci = positionAndVelocity.position,
-    velocityEci = positionAndVelocity.velocity;
-
-// Set the Observer at 122.03 West by 36.96 North, in RADIANS
-var observerGd = {
-    longitude: satellite.degreesToRadians(-122.0308),
-    latitude: satellite.degreesToRadians(36.9613422),
-    height: 0.370
-};
-
-// You will need GMST for some of the coordinate transforms.
-// http://en.wikipedia.org/wiki/Sidereal_time#Definition
-var gmst = satellite.gstime(new Date());
-
-// You can get ECF, Geodetic, Look Angles, and Doppler Factor.
-var positionEcf   = satellite.eciToEcf(positionEci, gmst),
-    observerEcf   = satellite.geodeticToEcf(observerGd),
-    positionGd    = satellite.eciToGeodetic(positionEci, gmst),
-    lookAngles    = satellite.ecfToLookAngles(observerGd, positionEcf),
-    dopplerFactor = satellite.dopplerFactor(observerCoordsEcf, positionEcf, velocityEcf);
-
-// The coordinates are all stored in key-value pairs.
-// ECI and ECF are accessed by `x`, `y`, `z` properties.
-var satelliteX = positionEci.x,
-    satelliteY = positionEci.y,
-    satelliteZ = positionEci.z;
-
-// Look Angles may be accessed by `azimuth`, `elevation`, `range_sat` properties.
-var azimuth   = lookAngles.azimuth,
-    elevation = lookAngles.elevation,
-    rangeSat  = lookAngles.rangeSat;
-
-// Geodetic coords are accessed via `longitude`, `latitude`, `height`.
-var longitude = positionGd.longitude,
-    latitude  = positionGd.latitude,
-    height    = positionGd.height;
-
-//  Convert the RADIANS to DEGREES.
-var longitudeDeg = satellite.degreesLong(longitude),
-    latitudeDeg  = satellite.degreesLat(latitude);
-```
-
 ## Exposed Objects
 
 ### satrec
 
-The `satrec` object comes from the original code by Rhodes as well as Vallado. It is immense and complex, but the
-most important values it contains are the Keplerian Elements and the other values pulled from the TLEs. I do not
-suggest that anybody try to simplify it unless they have absolute understanding of Orbital Mechanics.
+The `satrec` object comes from the original code by David Vallado. Its purpose is to hold the variables that are derived directly from the satellites [Keplerian orbital elements](https://en.wikipedia.org/wiki/Orbital_elements) and save them for use in the SGP4 propagation. The values in satrec are constants (like the effect of gravity or the inclination plane of a satellite) whereas there are many variables inside the **sgp4** function that are dependent on what time it is relative to when the satellite's position was recorded. Here are some of the most commonly used values:
 
 - `satnum`      Unique satellite number given in the TLE file.
 - `epochyr`     Full four-digit year of this element set's epoch moment.
@@ -99,11 +37,11 @@ suggest that anybody try to simplify it unless they have absolute understanding 
 ### Initialization
 
 ```js
-var satrec = satellite.twoline2satrec(longstr1, longstr2);
+const satrec = Ootk.createSatrec(longstr1, longstr2, gravconst, opsmode);
 ```
 
 returns satrec object, created from the TLEs passed in. The satrec object is vastly complicated, but you don't have
-to do anything with it, except pass it around.
+to do anything with it, except pass it around. The gravity constant and operations mode are optional strings. For the gravity constant 'wgs84', 'wgs72' or 'wgs72-old' are the only options and wgs72 is the default. For the operations mode, 'i' (improved) is the default, but 'a' (afspc) can be used for certain tests relying on the old SGP4 code. If you aren't sure, just use the defaults for the best results.
 
 NOTE! You are responsible for providing TLEs. [Get your free Space Track account here.](https://www.space-track.org/auth/login)
 longstr1 and longstr2 are the two lines of the TLE, properly formatted by NASA and NORAD standards. if you use
@@ -111,7 +49,16 @@ Space Track, there should be no problem.
 
 ### Propagation
 
-Both `propagate()` and `sgp4()` functions return position and velocity as a dictionary of the form:
+``` js
+// Sample TLE
+const line1 = '1 00005U 58002B   00179.78495062 -.10000000 -00023-0  12398-5 0  4753';
+const line2 = '2 00005  34.2682 348.7242 1859667 331.7664  19.3264 10.82419157413667';
+
+//  Propagate satellite using time since epoch (in minutes).
+const stateVector = ootk.Sgp4.propagate(satrec, timeSinceTleEpochMinutes);
+```
+
+**Propagate** returns position and velocity, given a satrec and the time in minutes since epoch. The stateVector is an array containing two 3-dimensional vectors:
 
 ```json
 {
@@ -119,34 +66,9 @@ Both `propagate()` and `sgp4()` functions return position and velocity as a dict
   "velocity": { "x" : 1, "y" : 1, "z" : 1 }
 }
 ```
-
 position is in km, velocity is in km/s, both the ECI coordinate frame.
 
-```js
-var positionAndVelocity = satellite.propagate(satrec, new Date());
-```
-
-Returns position and velocity, given a satrec and the calendar date. Is merely a wrapper for `sgp4()`, converts the
-calendar day to Julian time since satellite epoch. Sometimes it's better to ask for position and velocity given
-a specific date.
-
-```js
-var positionAndVelocity = satellite.sgp4(satrec, timeSinceTleEpochMinutes);
-```
-
-Returns position and velocity, given a satrec and the time in minutes since epoch. Sometimes it's better to ask for
-position and velocity given the time elapsed since epoch.
-
-### Doppler
-
-You can get the satellites current Doppler factor, relative to your position, using the `dopplerFactor()` function.
-Use either ECI or ECF coordinates, but don't mix them.
-
-```js
-var dopplerFactor = satellite.dopplerFactor(observer, position, velocity);
-```
-
-See the section on Coordinate Transforms to see how to get ECF/ECI/Geodetic coordinates.
+See the section on the Transforms module to see how to get ECF/ECI/Geodetic coordinates.
 
 ### Coordinate Transforms
 
