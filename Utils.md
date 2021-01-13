@@ -4,5 +4,5 @@ You can get the satellites current Doppler factor, relative to your position, us
 Use either ECI or ECF coordinates, but don't mix them.
 
 ```js
-const dopplerFactor = Ootk.Utils.dopplerFactor(observer, position, velocity);
+const dopplerFactor = Ootk.Utils.dopplerFactor(observerCoordsEcf, positionEcf, velocityEcf);
 ```
