@@ -1,4 +1,4 @@
-### Greenwich Mean Sidereal Time
+## Greenwich Mean Sidereal Time
 
 You'll need to provide some of the coordinate transform functions with your current GMST aka GSTIME. If you don't know your GMST, it can be calculated using a function included in the SGP4 library:
 
@@ -6,7 +6,7 @@ You'll need to provide some of the coordinate transform functions with your curr
 let gmst = Ootk.SGP4.gstime(julianDay);
 ```
 
-### Coordinate Transforms
+## Coordinate Transforms
 
 These four are used to convert between ECI, ECF, and LLA, as you need them. ECI and ECF coordinates are in
 km or km/s. LLA coords are in radians.
@@ -25,7 +25,7 @@ Make sure you convert the ECI output from Ootk.Sgp4.propagate() to ECF first.
 const lookAngles = Ootk.Transforms.ecf2rae(observerLla, satelliteEcf);
 ```
 
-#### Latitude and Longitude
+### Latitude and Longitude
 
 **NOTE:** This needs to be fixed.
 
@@ -81,7 +81,7 @@ const longitudeDeg  = Ootk.Transforms.getDegLon(longitude);
 const latitudeDeg   = Ootk.Transforms.getDegLat(latitude);
 ```
 
-#### References
+### References
 
 Most of these are self explanatory from their names. Coords are arrays of three floats EX: [1.1, 1.2, 1.3] in
 kilometers. Reference the following if you are confused (or ask in the discussions section).
