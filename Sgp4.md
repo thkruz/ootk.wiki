@@ -54,9 +54,7 @@ const satrec = Ootk.Sgp4.createSatrec(line1, line2, gravconst, opsmode);
 returns satrec object, created from the TLEs passed in. The satrec object is vastly complicated, but you don't have
 to do anything with it, except pass it around. The gravity constant and operations mode are optional strings. For the gravity constant 'wgs84', 'wgs72' or 'wgs72-old' are the only options and wgs72 is the default. For the operations mode, 'i' (improved) is the default, but 'a' (afspc) can be used for certain tests relying on the old SGP4 code. If you aren't sure, just use the defaults for the best results.
 
-NOTE! You are responsible for providing TLEs. [Get your free Space Track account here.](https://www.space-track.org/auth/login)
-longstr1 and longstr2 are the two lines of the TLE, properly formatted by NASA and NORAD standards. if you use
-Space Track, there should be no problem.
+**ootk** does NOT include any TLEs. You need to get those on your own. If you have no idea how to do that, then [you can get public TLEs here.](https://www.n2yo.com/) `line1` and `line` are the two lines of the TLE, properly formatted by USSF standards.
 
 ### Propagation
 
