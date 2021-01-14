@@ -37,7 +37,18 @@ The `satrec` object comes from the original code by David Vallado. Its purpose i
 ### Initialization
 
 ```js
-const satrec = Ootk.createSatrec(longstr1, longstr2, gravconst, opsmode);
+// Sample TLE
+const line1 = '1 00005U 58002B   00179.78495062 -.10000000 -00023-0  12398-5 0  4753';
+const line2 = '2 00005  34.2682 348.7242 1859667 331.7664  19.3264 10.82419157413667';
+
+// Recommended gravity constants
+const gravconst = 'wgs72';
+
+// Improved SGP4 algorithm
+const opsmode = 'i';
+
+// Calculate satellite parameters
+const satrec = Ootk.Sgp4.createSatrec(line1, line2, gravconst, opsmode);
 ```
 
 returns satrec object, created from the TLEs passed in. The satrec object is vastly complicated, but you don't have
@@ -50,12 +61,10 @@ Space Track, there should be no problem.
 ### Propagation
 
 ``` js
-// Sample TLE
-const line1 = '1 00005U 58002B   00179.78495062 -.10000000 -00023-0  12398-5 0  4753';
-const line2 = '2 00005  34.2682 348.7242 1859667 331.7664  19.3264 10.82419157413667';
+let timeSinceTleEpochMinutes = 0;
 
 //  Propagate satellite using time since epoch (in minutes).
-const stateVector = ootk.Sgp4.propagate(satrec, timeSinceTleEpochMinutes);
+const stateVector = Ootk.Sgp4.propagate(satrec, timeSinceTleEpochMinutes);
 ```
 
 **Propagate** returns position and velocity, given a satrec and the time in minutes since epoch. The stateVector is an array containing two 3-dimensional vectors:
